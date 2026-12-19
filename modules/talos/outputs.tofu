@@ -1,10 +1,17 @@
+#
 # ==========================================================================
 # Control-plane IPs
 # ==========================================================================
 #
 
 output "controlplane_ips" {
-  description = "IPv4 addresses of the Talos control-plane nodes."
+  description = "Selected management IPv4 addresses of the Talos control-plane nodes."
+
+  value = local.controlplane_ips
+}
+
+output "controlplane_all_ips" {
+  description = "All IPv4 addresses reported by Proxmox for control-plane nodes."
 
   value = {
     for name, vm in proxmox_virtual_environment_vm.controlplane :
@@ -19,7 +26,13 @@ output "controlplane_ips" {
 #
 
 output "worker_ips" {
-  description = "IPv4 addresses of the Talos worker nodes."
+  description = "Selected management IPv4 addresses of the Talos worker nodes."
+
+  value = local.worker_ips
+}
+
+output "worker_all_ips" {
+  description = "All IPv4 addresses reported by Proxmox for worker nodes."
 
   value = {
     for name, vm in proxmox_virtual_environment_vm.worker :
@@ -34,18 +47,27 @@ output "worker_ips" {
 #
 
 output "node_ips" {
-  description = "IPv4 addresses of all Talos nodes."
+  description = "Selected management IPv4 addresses of all Talos nodes."
 
-  value = concat(
-    flatten([
-      for vm in values(proxmox_virtual_environment_vm.controlplane) :
-      vm.ipv4_addresses
-    ]),
-    flatten([
-      for vm in values(proxmox_virtual_environment_vm.worker) :
-      vm.ipv4_addresses
-    ])
-  )
+  value = local.all_ips
+}
+
+#
+# ==========================================================================
+# Bootstrap node
+# ==========================================================================
+#
+
+output "bootstrap_node" {
+  description = "Management IPv4 address of the bootstrap control-plane node."
+
+  value = local.bootstrap_node
+}
+
+output "bootstrap_controlplane" {
+  description = "Inventory key of the bootstrap control-plane node."
+
+  value = local.bootstrap_controlplane
 }
 
 #
@@ -96,4 +118,40 @@ output "kubeconfig" {
 
   value     = talos_cluster_kubeconfig.this.kubeconfig_raw
   sensitive = true
+}
+
+#
+# ==========================================================================
+# Cluster information
+# ==========================================================================
+#
+
+output "cluster_name" {
+  description = "Kubernetes cluster name."
+
+  value = var.cluster.name
+}
+
+output "cluster_endpoint" {
+  description = "Kubernetes API endpoint."
+
+  value = var.cluster.endpoint
+}
+
+output "cluster_vip" {
+  description = "Cluster virtual IP."
+
+  value = var.cluster.vip
+}
+
+output "talos_version" {
+  description = "Configured Talos version."
+
+  value = var.cluster.talos_version
+}
+
+output "kubernetes_version" {
+  description = "Configured Kubernetes version."
+
+  value = var.cluster.kubernetes_version
 }

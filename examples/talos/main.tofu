@@ -1,6 +1,8 @@
 module "talos" {
   source = "../../modules/talos"
 
+  management_cidr = var.management_cidr
+
   cluster = local.talos_cluster
 
   controlplanes = local.talos_controlplanes

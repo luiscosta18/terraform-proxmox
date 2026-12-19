@@ -1,11 +1,43 @@
 repos:
+  # ==========================================================================
+  # General checks
+  # ==========================================================================
+
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: 3e8a8703264a2f4a69428a0aa4dcb512790b2c8c # v6.0.0
+    hooks:
+      - id: trailing-whitespace
+      - id: end-of-file-fixer
+      - id: check-yaml
+      - id: check-merge-conflict
+      - id: detect-private-key
+
+  # ==========================================================================
+  # OpenTofu
+  # ==========================================================================
+
   - repo: https://github.com/antonbabenko/pre-commit-terraform
     rev: 80c8033123f6d6b9ccd1a9458562ea4180742af7 # v1.109.2
     hooks:
       - id: terraform_fmt
         args:
           - --hook-config=--tf-path=tofu
+
+      - id: terraform_validate
+        args:
+          - --hook-config=--tf-path=tofu
+
       - id: terraform_tflint
+        args:
+          - --hook-config=--tf-path=tofu
+
+      - id: terraform_trivy
+        args:
+          - --hook-config=--tf-path=tofu
+
+  # ==========================================================================
+  # Terraform documentation
+  # ==========================================================================
 
   - repo: https://github.com/terraform-docs/terraform-docs
     rev: 9d4455198941806aa02ec14369de030cda2c2b59 # v0.24.0
@@ -18,7 +50,5 @@ repos:
           - README.md
           - --output-mode
           - inject
-          - --hide
-          - requirements,providers,modules,resources,inputs,outputs
           - --hide-empty
           - .

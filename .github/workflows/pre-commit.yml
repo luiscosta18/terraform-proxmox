@@ -31,5 +31,29 @@ jobs:
       - name: Setup TFLint
         uses: terraform-linters/setup-tflint@6ffdbaa3be476b3431f7275c26966ef32ff60337 # v6.3.2
 
+      - name: Install Trivy
+        env:
+          TRIVY_VERSION: "0.69.3"
+          TRIVY_SHA256: "1816b632dfe529869c740c0913e36bd1629cb7688bd5634f4a858c1d57c88b75"
+        run: |
+          set -euo pipefail
+
+          ARCHIVE="trivy_${TRIVY_VERSION}_Linux-64bit.tar.gz"
+
+          curl -fsSL \
+            "https://github.com/aquasecurity/trivy/releases/download/v${TRIVY_VERSION}/${ARCHIVE}" \
+            -o "/tmp/${ARCHIVE}"
+
+          echo "${TRIVY_SHA256}  /tmp/${ARCHIVE}" | sha256sum --check
+
+          tar -xzf "/tmp/${ARCHIVE}" -C /tmp trivy
+
+          sudo install -m 0755 /tmp/trivy /usr/local/bin/trivy
+
+          trivy --version
+
+          rm -f "/tmp/${ARCHIVE}" /tmp/trivy
+
+
       - name: Run pre-commit
         uses: pre-commit/action@2c7b3805fd2a0fd8c1884dcaebf91fc102a13ecd # v3.0.1

@@ -44,9 +44,15 @@ locals {
   #
 
   talos_image = {
-    iso_url       = data.talos_image_factory_urls.this.urls.iso_secureboot
-    installer_url = data.talos_image_factory_urls.this.urls.installer_secureboot
+    iso_url = "https://factory.talos.dev/image/376567988ad370138ad8b2698212367b8edcb69b5fd68c80be1f2ec7d603b4ba/v1.14.8/metal-amd64.iso"
+
+    installer_url = "factory.talos.dev/metal-installer/376567988ad370138ad8b2698212367b8edcb69b5fd68c80be1f2ec7d603b4ba:v1.14.8"
+
+    checksum           = "b56657d1e5852ce4ba26347d2f6a9656cd432189f3fb5a21249ccdaf9b87cad8"
+    checksum_algorithm = "sha256"
   }
+
+
 
   talos_machine_config_patches = [
     yamlencode({

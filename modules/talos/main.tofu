@@ -5,6 +5,10 @@
 #
 
 locals {
+  #
+  # Talos installation configuration.
+  #
+
   talos_install_config_patch = yamlencode({
     apiVersion = "v1alpha1"
     kind       = "UnattendedInstallConfig"
@@ -23,15 +27,15 @@ locals {
   })
 
   #
-  # Proxmox guest-agent addresses are returned grouped by interface.
+  # Management IP discovery.
   #
-  # Select the first usable IPv4 address on the LAN.
+  # Select the first IPv4 address belonging to the configured
+  # management network.
   #
-  # Do not use:
-  # - loopback
-  # - link-local
-  # - 10.0.0.0/8
-  # - the cluster VIP
+  # Excludes:
+  # - Loopback
+  # - Link-local
+  # - Cluster VIP
   #
 
   controlplane_ips = {
@@ -41,9 +45,7 @@ locals {
         for ip in flatten(vm.ipv4_addresses) :
         ip
         if can(cidrhost("${ip}/32", 0))
-        && ip != "127.0.0.1"
-        && !startswith(ip, "169.254.")
-        && !startswith(ip, "10.")
+        && cidrcontains(var.management_cidr, ip)
         && ip != var.cluster.vip
       ][0],
       null
@@ -57,25 +59,26 @@ locals {
         for ip in flatten(vm.ipv4_addresses) :
         ip
         if can(cidrhost("${ip}/32", 0))
-        && ip != "127.0.0.1"
-        && !startswith(ip, "169.254.")
-        && !startswith(ip, "10.")
+        && cidrcontains(var.management_cidr, ip)
         && ip != var.cluster.vip
       ][0],
       null
     )
   }
 
-  all_ips = concat(
+  #
+  # All discovered node IPs.
+  #
+  # compact() prevents null values from being passed to Talos.
+  #
+
+  all_ips = compact(concat(
     values(local.controlplane_ips),
     values(local.worker_ips),
-  )
+  ))
 
   #
   # Deterministic bootstrap node.
-  #
-  # Bootstrap against a real control-plane IPv4 address.
-  # Never bootstrap against the VIP.
   #
 
   bootstrap_controlplane = sort(keys(var.controlplanes))[0]
@@ -85,21 +88,28 @@ locals {
   ]
 
   #
+  # Control-plane addresses.
+  #
+
+  controlplane_node_ips = compact([
+    for name in sort(keys(var.controlplanes)) :
+    local.controlplane_ips[name]
+  ])
+
+  #
   # Proxmox nodes used by the cluster.
   #
 
-  proxmox_nodes = toset(
-    concat(
-      [
-        for node in values(var.controlplanes) :
-        node.node_name
-      ],
-      [
-        for node in values(var.workers) :
-        node.node_name
-      ],
-    )
-  )
+  proxmox_nodes = toset(concat(
+    [
+      for node in values(var.controlplanes) :
+      node.node_name
+    ],
+    [
+      for node in values(var.workers) :
+      node.node_name
+    ],
+  ))
 }
 
 #
@@ -112,8 +122,10 @@ resource "talos_machine_secrets" "this" {
   talos_version = var.cluster.talos_version
 
   lifecycle {
-    # Machine secrets establish the cluster identity and must not rotate during an OS upgrade.
-    ignore_changes = [talos_version]
+    # Preserve cluster identity during Talos upgrades.
+    ignore_changes = [
+      talos_version
+    ]
   }
 }
 
@@ -170,7 +182,7 @@ resource "proxmox_virtual_environment_vm" "controlplane" {
   cpu {
     cores   = each.value.cores
     sockets = 1
-    type    = "host"
+    type    = each.value.cpu_type
   }
 
   memory {
@@ -194,7 +206,9 @@ resource "proxmox_virtual_environment_vm" "controlplane" {
   }
 
   dynamic "disk" {
-    for_each = each.value.longhorn_disk_size == null ? [] : [each.value.longhorn_disk_size]
+    for_each = each.value.longhorn_disk_size == null ? [] : [
+      each.value.longhorn_disk_size
+    ]
 
     content {
       datastore_id = var.proxmox.disk_datastore
@@ -228,16 +242,9 @@ resource "proxmox_virtual_environment_vm" "controlplane" {
     }
   }
 
-  #
-  # Proxmox network.
-  #
-  # Talos itself receives its address using DHCP.
-  #
-
   network_device {
-    bridge = var.proxmox.network_bridge
-    model  = "virtio"
-
+    bridge      = var.proxmox.network_bridge
+    model       = "virtio"
     mac_address = each.value.mac_address
   }
 
@@ -252,8 +259,9 @@ resource "proxmox_virtual_environment_vm" "controlplane" {
   ]
 
   lifecycle {
-    # Preserve the existing EFI variables disk during routine VM updates.
-    ignore_changes = [efi_disk[0].pre_enrolled_keys]
+    ignore_changes = [
+      efi_disk[0].pre_enrolled_keys
+    ]
   }
 }
 
@@ -282,7 +290,7 @@ resource "proxmox_virtual_environment_vm" "worker" {
   cpu {
     cores   = each.value.cores
     sockets = 1
-    type    = "host"
+    type    = each.value.cpu_type
   }
 
   memory {
@@ -306,7 +314,9 @@ resource "proxmox_virtual_environment_vm" "worker" {
   }
 
   dynamic "disk" {
-    for_each = each.value.longhorn_disk_size == null ? [] : [each.value.longhorn_disk_size]
+    for_each = each.value.longhorn_disk_size == null ? [] : [
+      each.value.longhorn_disk_size
+    ]
 
     content {
       datastore_id = var.proxmox.disk_datastore
@@ -340,16 +350,9 @@ resource "proxmox_virtual_environment_vm" "worker" {
     }
   }
 
-  #
-  # Proxmox network.
-  #
-  # Talos itself receives its address using DHCP.
-  #
-
   network_device {
-    bridge = var.proxmox.network_bridge
-    model  = "virtio"
-
+    bridge      = var.proxmox.network_bridge
+    model       = "virtio"
     mac_address = each.value.mac_address
   }
 
@@ -364,8 +367,9 @@ resource "proxmox_virtual_environment_vm" "worker" {
   ]
 
   lifecycle {
-    # Preserve the existing EFI variables disk during routine VM updates.
-    ignore_changes = [efi_disk[0].pre_enrolled_keys]
+    ignore_changes = [
+      efi_disk[0].pre_enrolled_keys
+    ]
   }
 }
 
@@ -393,15 +397,6 @@ data "talos_machine_configuration" "controlplane" {
     [
       yamlencode({
         machine = {
-          #
-          # Explicit DHCP.
-          #
-          # Use the physical interface selector instead of depending
-          # on eth0/ens18/etc.
-          #
-          # VIP is attached to the same physical interface.
-          #
-
           network = {
             interfaces = [
               {
@@ -419,27 +414,32 @@ data "talos_machine_configuration" "controlplane" {
           }
         }
       }),
+
       local.talos_install_config_patch,
+
       yamlencode({
         apiVersion = "v1alpha1"
         kind       = "KubeNodeConfig"
         labels     = each.value.labels
       }),
     ],
+
     each.value.longhorn_disk_size == null ? [] : [
       yamlencode({
         apiVersion = "v1alpha1"
         kind       = "UserVolumeConfig"
         name       = "longhorn"
+
         provisioning = {
           diskSelector = {
             match = "disk.dev_path == \"/dev/sdb\""
           }
+
           grow    = false
           maxSize = "${each.value.longhorn_disk_size}GB"
         }
-      }),
-    ],
+      })
+    ]
   )
 }
 
@@ -467,10 +467,6 @@ data "talos_machine_configuration" "worker" {
     [
       yamlencode({
         machine = {
-          #
-          # Explicit DHCP.
-          #
-
           network = {
             interfaces = [
               {
@@ -484,27 +480,32 @@ data "talos_machine_configuration" "worker" {
           }
         }
       }),
+
       local.talos_install_config_patch,
+
       yamlencode({
         apiVersion = "v1alpha1"
         kind       = "KubeNodeConfig"
         labels     = each.value.labels
       }),
     ],
+
     each.value.longhorn_disk_size == null ? [] : [
       yamlencode({
         apiVersion = "v1alpha1"
         kind       = "UserVolumeConfig"
         name       = "longhorn"
+
         provisioning = {
           diskSelector = {
             match = "disk.dev_path == \"/dev/sdb\""
           }
+
           grow    = false
           maxSize = "${each.value.longhorn_disk_size}GB"
         }
-      }),
-    ],
+      })
+    ]
   )
 }
 
@@ -515,17 +516,7 @@ data "talos_machine_configuration" "worker" {
 #
 
 resource "talos_machine_configuration_apply" "controlplane" {
-  #
-  # Do not filter this for_each based on IP discovery.
-  #
-
   for_each = var.controlplanes
-
-  #
-  # Apply to the real DHCP IPv4 address.
-  #
-  # Never use the VIP here.
-  #
 
   node     = local.controlplane_ips[each.key]
   endpoint = local.controlplane_ips[each.key]
@@ -545,6 +536,16 @@ resource "talos_machine_configuration_apply" "controlplane" {
   depends_on = [
     proxmox_virtual_environment_vm.controlplane,
   ]
+
+  lifecycle {
+    precondition {
+      condition = (
+        local.controlplane_ips[each.key] != null
+      )
+
+      error_message = "Unable to discover a control-plane IPv4 address in management_cidr for ${each.key}."
+    }
+  }
 }
 
 #
@@ -554,12 +555,6 @@ resource "talos_machine_configuration_apply" "controlplane" {
 #
 
 resource "talos_machine_bootstrap" "this" {
-  #
-  # Bootstrap against one real control-plane node.
-  #
-  # NEVER bootstrap against the VIP.
-  #
-
   node     = local.bootstrap_node
   endpoint = local.bootstrap_node
 
@@ -569,6 +564,38 @@ resource "talos_machine_bootstrap" "this" {
 
   depends_on = [
     talos_machine_configuration_apply.controlplane,
+  ]
+
+  lifecycle {
+    precondition {
+      condition = (
+        local.bootstrap_node != null
+      )
+
+      error_message = "Unable to discover the bootstrap control-plane IP address."
+    }
+  }
+}
+
+#
+# ==========================================================================
+# Control-plane health
+# ==========================================================================
+#
+
+data "talos_cluster_health" "controlplane" {
+  client_configuration = (
+    talos_machine_secrets.this.client_configuration
+  )
+
+  control_plane_nodes = local.controlplane_node_ips
+
+  endpoints = [
+    local.bootstrap_node
+  ]
+
+  depends_on = [
+    talos_machine_bootstrap.this,
   ]
 }
 
@@ -580,10 +607,6 @@ resource "talos_machine_bootstrap" "this" {
 
 resource "talos_machine_configuration_apply" "worker" {
   for_each = var.workers
-
-  #
-  # Apply to the real worker IPv4 address.
-  #
 
   node     = local.worker_ips[each.key]
   endpoint = local.worker_ips[each.key]
@@ -601,8 +624,19 @@ resource "talos_machine_configuration_apply" "worker" {
   apply_mode = "auto"
 
   depends_on = [
-    talos_machine_bootstrap.this,
+    data.talos_cluster_health.controlplane,
+    proxmox_virtual_environment_vm.worker,
   ]
+
+  lifecycle {
+    precondition {
+      condition = (
+        local.worker_ips[each.key] != null
+      )
+
+      error_message = "Unable to discover a worker IPv4 address in management_cidr for ${each.key}."
+    }
+  }
 }
 
 #
@@ -618,31 +652,18 @@ data "talos_client_configuration" "this" {
     talos_machine_secrets.this.client_configuration
   )
 
-  #
-  # Real DHCP node addresses.
-  #
-  # These are used by talosctl for node-level operations.
-  #
-
   nodes = local.all_ips
 
   #
-  # IMPORTANT:
-  #
-  # Talos API = TCP/50000
-  #
-  # Kubernetes API = TCP/6443
-  #
-  # Do NOT use var.cluster.endpoint here because that is the
-  # Kubernetes endpoint.
+  # Talos API endpoints are addresses, not HTTPS URLs.
   #
 
   endpoints = [
-    "https://${var.cluster.vip}:50000"
+    var.cluster.vip
   ]
 
   depends_on = [
-    talos_machine_bootstrap.this,
+    data.talos_cluster_health.controlplane,
   ]
 }
 
@@ -653,12 +674,6 @@ data "talos_client_configuration" "this" {
 #
 
 resource "talos_cluster_kubeconfig" "this" {
-  #
-  # Retrieve kubeconfig from a real control-plane node.
-  #
-  # Do not use the VIP here.
-  #
-
   node = local.bootstrap_node
 
   endpoint = local.bootstrap_node
@@ -668,6 +683,6 @@ resource "talos_cluster_kubeconfig" "this" {
   )
 
   depends_on = [
-    talos_machine_bootstrap.this,
+    data.talos_cluster_health.controlplane,
   ]
 }
