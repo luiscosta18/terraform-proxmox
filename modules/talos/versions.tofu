@@ -1,14 +1,15 @@
 terraform {
-  required_version = ">= 1.13"
+  required_version = ">= 1.13.0"
 
   required_providers {
     proxmox = {
       source  = "bpg/proxmox"
-      version = "~> 0.127"
+      version = "~> 0.126.0"
     }
+
     talos = {
       source  = "siderolabs/talos"
-      version = "~> 0.12"
+      version = "~> 0.12.0"
     }
   }
 }

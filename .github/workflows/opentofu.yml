@@ -17,7 +17,7 @@ jobs:
   opentofu:
     name: OpenTofu checks
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 20
 
     steps:
       - name: Checkout
@@ -28,7 +28,14 @@ jobs:
       - name: Setup OpenTofu
         uses: ./.github/actions/setup-opentofu
 
-      - name: OpenTofu Init and Validate
+      - name: OpenTofu Format
+        run: |
+          set -euo pipefail
+
+          tofu fmt -check -recursive
+
+      - name: OpenTofu Init, Validate and Test
+        shell: bash
         run: |
           set -euo pipefail
 
@@ -36,7 +43,20 @@ jobs:
             [ -f "$dir/versions.tofu" ] || continue
 
             echo "::group::OpenTofu validate: $dir"
-            tofu -chdir="$dir" init -backend=false -input=false
+
+            tofu -chdir="$dir" init \
+              -backend=false \
+              -input=false
+
             tofu -chdir="$dir" validate
+
+            if [ -d "$dir/tests" ]; then
+              echo "::group::OpenTofu test: $dir"
+
+              tofu -chdir="$dir" test
+
+              echo "::endgroup::"
+            fi
+
             echo "::endgroup::"
           done
