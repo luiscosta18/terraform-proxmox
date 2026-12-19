@@ -67,7 +67,35 @@ run "management_ip_selection" {
   }
 
   #
-  # Mock Proxmox VM addresses.
+  # Mock ISO downloads.
+  #
+
+  override_resource {
+    target = proxmox_download_file.talos_iso["pve01"]
+
+    values = {
+      id = "local:iso/talos-test.iso"
+    }
+  }
+
+  override_resource {
+    target = proxmox_download_file.talos_iso["pve02"]
+
+    values = {
+      id = "local:iso/talos-test.iso"
+    }
+  }
+
+  override_resource {
+    target = proxmox_download_file.talos_iso["pve03"]
+
+    values = {
+      id = "local:iso/talos-test.iso"
+    }
+  }
+
+  #
+  # Mock control-plane IP addresses.
   #
 
   override_resource {
@@ -103,6 +131,10 @@ run "management_ip_selection" {
     }
   }
 
+  #
+  # Mock worker IP addresses.
+  #
+
   override_resource {
     target = proxmox_virtual_environment_vm.worker["worker01"]
 
@@ -119,57 +151,39 @@ run "management_ip_selection" {
   #
 
   assert {
-    condition = (
-      local.controlplane_ips["cp01"] == "192.168.1.11"
-    )
-
+    condition     = local.controlplane_ips["cp01"] == "192.168.1.11"
     error_message = "Control-plane cp01 must select its management network address."
   }
 
   assert {
-    condition = (
-      local.controlplane_ips["cp02"] == "192.168.1.12"
-    )
-
+    condition     = local.controlplane_ips["cp02"] == "192.168.1.12"
     error_message = "Control-plane cp02 must exclude the cluster VIP."
   }
 
   assert {
-    condition = (
-      local.controlplane_ips["cp03"] == "192.168.1.13"
-    )
-
+    condition     = local.controlplane_ips["cp03"] == "192.168.1.13"
     error_message = "Control-plane cp03 must exclude link-local addresses."
   }
 
   assert {
-    condition = (
-      local.worker_ips["worker01"] == "192.168.1.20"
-    )
-
+    condition     = local.worker_ips["worker01"] == "192.168.1.20"
     error_message = "Worker must select its management network address."
   }
 
   assert {
-    condition = (
-      length(local.all_ips) == 4
-    )
-
+    condition     = length(local.all_ips) == 4
     error_message = "Expected four discovered management IP addresses."
   }
 
   assert {
-    condition = (
-      !contains(local.all_ips, var.cluster.vip)
-    )
-
+    condition     = !contains(local.all_ips, var.cluster.vip)
     error_message = "The cluster VIP must not appear in the node IP list."
   }
 }
 
 #
 # ==========================================================================
-# Bootstrap selection
+# Deterministic bootstrap selection
 # ==========================================================================
 #
 
@@ -218,6 +232,38 @@ run "deterministic_bootstrap_selection" {
     }
   }
 
+  #
+  # Mock ISO downloads.
+  #
+
+  override_resource {
+    target = proxmox_download_file.talos_iso["pve01"]
+
+    values = {
+      id = "local:iso/talos-test.iso"
+    }
+  }
+
+  override_resource {
+    target = proxmox_download_file.talos_iso["pve02"]
+
+    values = {
+      id = "local:iso/talos-test.iso"
+    }
+  }
+
+  override_resource {
+    target = proxmox_download_file.talos_iso["pve03"]
+
+    values = {
+      id = "local:iso/talos-test.iso"
+    }
+  }
+
+  #
+  # Mock control-plane IP addresses.
+  #
+
   override_resource {
     target = proxmox_virtual_environment_vm.controlplane["cp01"]
 
@@ -248,27 +294,22 @@ run "deterministic_bootstrap_selection" {
     }
   }
 
-  assert {
-    condition = (
-      local.bootstrap_controlplane == "cp01"
-    )
+  #
+  # Assertions.
+  #
 
+  assert {
+    condition     = local.bootstrap_controlplane == "cp01"
     error_message = "Bootstrap selection must use the lexicographically first control-plane key."
   }
 
   assert {
-    condition = (
-      local.bootstrap_node == "10.10.0.11"
-    )
-
+    condition     = local.bootstrap_node == "10.10.0.11"
     error_message = "Bootstrap must use the real control-plane management IP."
   }
 
   assert {
-    condition = (
-      !contains(local.all_ips, var.cluster.vip)
-    )
-
+    condition     = !contains(local.all_ips, var.cluster.vip)
     error_message = "Bootstrap VIP must not be included in node IPs."
   }
 }
