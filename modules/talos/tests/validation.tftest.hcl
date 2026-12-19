@@ -66,6 +66,38 @@ run "valid_configuration" {
     }
   }
 
+  #
+  # Mock ISO downloads.
+  #
+
+  override_resource {
+    target = proxmox_download_file.talos_iso["pve01"]
+
+    values = {
+      id = "local:iso/talos-test.iso"
+    }
+  }
+
+  override_resource {
+    target = proxmox_download_file.talos_iso["pve02"]
+
+    values = {
+      id = "local:iso/talos-test.iso"
+    }
+  }
+
+  override_resource {
+    target = proxmox_download_file.talos_iso["pve03"]
+
+    values = {
+      id = "local:iso/talos-test.iso"
+    }
+  }
+
+  #
+  # Assertions.
+  #
+
   assert {
     condition     = length(var.controlplanes) == 3
     error_message = "Expected three control-plane nodes."
