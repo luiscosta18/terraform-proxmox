@@ -3,9 +3,9 @@
 
 | Name | Version |
 | ---- | ------- |
-| <a name="requirement_terraform"></a> [terraform](#requirement\_terraform) | >= 1.13.9 |
-| <a name="requirement_proxmox"></a> [proxmox](#requirement\_proxmox) | ~> 0.122.0 |
-| <a name="requirement_talos"></a> [talos](#requirement\_talos) | ~> 0.12.0 |
+| <a name="requirement_terraform"></a> [terraform](#requirement\_terraform) | >= 1.13 |
+| <a name="requirement_proxmox"></a> [proxmox](#requirement\_proxmox) | ~> 0.127 |
+| <a name="requirement_talos"></a> [talos](#requirement\_talos) | ~> 0.12 |
 
 ## Providers
 
@@ -53,7 +53,7 @@ credentials or machine-specific values.
 
 ## [Talos Linux Image Factory](https://factory.talos.dev/)
 
-OpenTofu creates a schematic automatically for Talos v1.14.6,
+OpenTofu creates a schematic automatically for Talos v1.14.8,
 including the official `iscsi-tools`, `util-linux-tools`, and `qemu-guest-agent`
 extensions required by Longhorn and the Proxmox guest agent. It then retrieves
 the Secure Boot ISO and installer URLs from Image Factory; no schematic ID or
@@ -141,4 +141,3 @@ talosctl version
 talosctl get members
 talosctl etcd status
 ```
-

@@ -13,7 +13,8 @@ concurrency:
 
 jobs:
   create-release:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
 
     steps:
       - name: Checkout
@@ -29,6 +30,7 @@ jobs:
           set -euo pipefail
 
           PREVIOUS_TAG=$(gh release list --limit 1000 --json tagName,publishedAt --jq '[.[] | select(.tagName | test("^v[0-9]+\\.[0-9]+\\.[0-9]+$"))] | max_by(.publishedAt) | .tagName // ""')
+
           if [ -z "$PREVIOUS_TAG" ]; then
             echo "::error::No semantic release found; cannot determine the next version."
             exit 1
@@ -38,37 +40,46 @@ jobs:
             echo "::error::Previous release tag '$PREVIOUS_TAG' is not a semantic version."
             exit 1
           fi
+
           MAJOR=${BASH_REMATCH[1]}
           MINOR=${BASH_REMATCH[2]}
           PATCH=${BASH_REMATCH[3]}
 
           COMMITS=$(git log --format=%B "${PREVIOUS_TAG}..${GITHUB_SHA}")
+
           if [ -z "$COMMITS" ]; then
             echo "No commits since $PREVIOUS_TAG."
             exit 0
           fi
 
           RELEASE_LEVEL=0
+
           CONVENTIONAL_HEADER='^([a-z][a-z0-9-]*)(\([^)]+\))?(!)?:[[:space:]]'
           BREAKING_FOOTER='^BREAKING( |-)CHANGE:'
+
           while IFS= read -r LINE; do
             if [[ "$LINE" =~ $CONVENTIONAL_HEADER ]]; then
               TYPE=${BASH_REMATCH[1]}
               BANG=${BASH_REMATCH[3]:-}
+
               case "$TYPE" in
                 feat) BUMP=2 ;;
                 fix|perf) BUMP=1 ;;
                 *) BUMP=0 ;;
               esac
+
               if [ "$BANG" = "!" ]; then
                 BUMP=3
               fi
+
               if (( BUMP > RELEASE_LEVEL )); then
                 RELEASE_LEVEL=$BUMP
               fi
+
             elif [[ "$LINE" =~ $BREAKING_FOOTER ]]; then
               RELEASE_LEVEL=3
             fi
+
             if (( RELEASE_LEVEL == 3 )); then
               break
             fi
@@ -89,10 +100,12 @@ jobs:
           else
             PATCH=$((PATCH + 1))
           fi
-          TAG="v${MAJOR}.${MINOR}.${PATCH}"
 
+          TAG="v${MAJOR}.${MINOR}.${PATCH}"
           ARCHIVE="terraform-proxmox-${TAG}.zip"
+
           git archive --format=zip --output="$ARCHIVE" "$GITHUB_SHA"
+
           gh release create "$TAG" "$ARCHIVE" \
             --title "$TAG" \
             --generate-notes \
