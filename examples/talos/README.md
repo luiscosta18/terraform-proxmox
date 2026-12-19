@@ -31,6 +31,7 @@
 
 | Name | Description | Type | Default | Required |
 | ---- | ----------- | ---- | ------- | :------: |
+| <a name="input_management_cidr"></a> [management\_cidr](#input\_management\_cidr) | IPv4 CIDR used for Talos node management address discovery. | `string` | n/a | yes |
 | <a name="input_proxmox_api_token"></a> [proxmox\_api\_token](#input\_proxmox\_api\_token) | Proxmox API token. | `string` | n/a | yes |
 | <a name="input_proxmox_endpoint"></a> [proxmox\_endpoint](#input\_proxmox\_endpoint) | Proxmox endpoint URL. | `string` | n/a | yes |
 | <a name="input_talos_vip"></a> [talos\_vip](#input\_talos\_vip) | Reserved Layer-2 virtual IP for the Talos and Kubernetes API endpoints. | `string` | n/a | yes |
