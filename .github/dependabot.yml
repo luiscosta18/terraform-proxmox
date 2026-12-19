@@ -1,0 +1,30 @@
+version: 2
+
+updates:
+  # GitHub Actions
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    commit-message:
+      prefix: "ci"
+    labels:
+      - dependencies
+      - github-actions
+    open-pull-requests-limit: 10
+
+  # OpenTofu providers and modules
+  - package-ecosystem: opentofu
+    directories:
+      - "/modules/*"
+      - "/examples/*"
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: "deps"
+    labels:
+      - dependencies
+      - opentofu
+    open-pull-requests-limit: 10
