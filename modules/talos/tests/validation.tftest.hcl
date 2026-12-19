@@ -1,5 +1,14 @@
+# ==========================================================================
+# Mock providers
+# ==========================================================================
+
 mock_provider "proxmox" {}
+
 mock_provider "talos" {}
+
+# ==========================================================================
+# Valid configuration
+# ==========================================================================
 
 run "valid_configuration" {
   command = plan
@@ -51,8 +60,6 @@ run "valid_configuration" {
     }
   }
 
-  # ISO overrides
-
   override_resource {
     target = proxmox_download_file.talos_iso["pve01"]
 
@@ -76,8 +83,6 @@ run "valid_configuration" {
       id = "local:iso/talos-test.iso"
     }
   }
-
-  # Control-plane IP overrides
 
   override_resource {
     target = proxmox_virtual_environment_vm.controlplane["cp01"]
@@ -103,8 +108,6 @@ run "valid_configuration" {
     }
   }
 
-  # Worker IP override
-
   override_resource {
     target = proxmox_virtual_environment_vm.worker["worker01"]
 
@@ -112,8 +115,6 @@ run "valid_configuration" {
       ipv4_addresses = [["192.168.1.20"]]
     }
   }
-
-  # Assertions
 
   assert {
     condition     = length(var.controlplanes) == 3
@@ -123,16 +124,6 @@ run "valid_configuration" {
   assert {
     condition     = length(var.workers) == 1
     error_message = "Expected one worker node."
-  }
-
-  assert {
-    condition     = var.management_cidr == "192.168.1.0/24"
-    error_message = "Unexpected management CIDR."
-  }
-
-  assert {
-    condition     = var.cluster.vip == "192.168.1.10"
-    error_message = "Unexpected cluster VIP."
   }
 
   assert {
@@ -155,6 +146,10 @@ run "valid_configuration" {
     error_message = "Unexpected worker01 management IP."
   }
 }
+
+# ==========================================================================
+# Insufficient control planes
+# ==========================================================================
 
 run "reject_insufficient_controlplanes" {
   command = plan
@@ -195,8 +190,14 @@ run "reject_insufficient_controlplanes" {
     }
   }
 
-  expect_failures = [var.controlplanes]
+  expect_failures = [
+    var.controlplanes
+  ]
 }
+
+# ==========================================================================
+# Invalid management CIDR
+# ==========================================================================
 
 run "reject_invalid_management_cidr" {
   command = plan
@@ -241,8 +242,38 @@ run "reject_invalid_management_cidr" {
     }
   }
 
-  expect_failures = [var.management_cidr]
+  override_resource {
+    target = proxmox_download_file.talos_iso["pve01"]
+
+    values = {
+      id = "local:iso/talos-test.iso"
+    }
+  }
+
+  override_resource {
+    target = proxmox_download_file.talos_iso["pve02"]
+
+    values = {
+      id = "local:iso/talos-test.iso"
+    }
+  }
+
+  override_resource {
+    target = proxmox_download_file.talos_iso["pve03"]
+
+    values = {
+      id = "local:iso/talos-test.iso"
+    }
+  }
+
+  expect_failures = [
+    var.management_cidr
+  ]
 }
+
+# ==========================================================================
+# Invalid cluster VIP
+# ==========================================================================
 
 run "reject_invalid_cluster_vip" {
   command = plan
@@ -287,8 +318,14 @@ run "reject_invalid_cluster_vip" {
     }
   }
 
-  expect_failures = [var.cluster]
+  expect_failures = [
+    var.cluster
+  ]
 }
+
+# ==========================================================================
+# Invalid control-plane resources
+# ==========================================================================
 
 run "reject_invalid_controlplane_resources" {
   command = plan
@@ -334,8 +371,14 @@ run "reject_invalid_controlplane_resources" {
     }
   }
 
-  expect_failures = [var.controlplanes]
+  expect_failures = [
+    var.controlplanes
+  ]
 }
+
+# ==========================================================================
+# Invalid image checksum
+# ==========================================================================
 
 run "reject_invalid_image_checksum" {
   command = plan
@@ -380,5 +423,7 @@ run "reject_invalid_image_checksum" {
     }
   }
 
-  expect_failures = [var.talos_image]
+  expect_failures = [
+    var.talos_image
+  ]
 }
