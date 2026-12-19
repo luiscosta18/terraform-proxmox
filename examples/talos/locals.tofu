@@ -44,9 +44,13 @@ locals {
   #
 
   talos_image = {
-    iso_url       = data.talos_image_factory_urls.this.urls.iso_secureboot
-    installer_url = data.talos_image_factory_urls.this.urls.installer_secureboot
+    iso_url       = "https://factory.talos.dev/image/..."
+    installer_url = "factory.talos.dev/installer/..."
+
+    checksum           = "<actual-sha256-checksum>"
+    checksum_algorithm = "sha256"
   }
+
 
   talos_machine_config_patches = [
     yamlencode({

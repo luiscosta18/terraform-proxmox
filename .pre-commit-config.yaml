@@ -11,6 +11,9 @@ repos:
       - id: check-yaml
       - id: check-merge-conflict
       - id: detect-private-key
+      - id: terraform_trivy
+        args:
+          - --hook-config=--tool-version=0.69.3
 
   # ==========================================================================
   # OpenTofu
