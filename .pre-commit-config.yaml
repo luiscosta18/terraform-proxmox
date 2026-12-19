@@ -34,7 +34,6 @@ repos:
       - id: terraform_trivy
         args:
           - --hook-config=--tf-path=tofu
-          - --hook-config=--tool-version=0.69.3
 
   # ==========================================================================
   # Terraform documentation
