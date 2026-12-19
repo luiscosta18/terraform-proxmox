@@ -60,8 +60,3 @@ jobs:
 
             echo "::endgroup::"
           done
-
-      - name: Setup Trivy
-        uses: aquasecurity/setup-trivy@e07451d2e059ed86c2870430ea286b3a9e0bf241 # verify SHA against upstream
-        with:
-          version: 0.69.2
