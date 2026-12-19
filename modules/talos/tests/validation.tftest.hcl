@@ -1,18 +1,5 @@
-#
-# ==========================================================================
-# Mock providers
-# ==========================================================================
-#
-
 mock_provider "proxmox" {}
-
 mock_provider "talos" {}
-
-#
-# ==========================================================================
-# Valid configuration
-# ==========================================================================
-#
 
 run "valid_configuration" {
   command = plan
@@ -46,12 +33,10 @@ run "valid_configuration" {
         vmid      = 100
         node_name = "pve01"
       }
-
       cp02 = {
         vmid      = 101
         node_name = "pve02"
       }
-
       cp03 = {
         vmid      = 102
         node_name = "pve03"
@@ -66,9 +51,7 @@ run "valid_configuration" {
     }
   }
 
-  #
-  # Mock ISO downloads.
-  #
+  # ISO overrides
 
   override_resource {
     target = proxmox_download_file.talos_iso["pve01"]
@@ -94,9 +77,43 @@ run "valid_configuration" {
     }
   }
 
-  #
-  # Assertions.
-  #
+  # Control-plane IP overrides
+
+  override_resource {
+    target = proxmox_virtual_environment_vm.controlplane["cp01"]
+
+    values = {
+      ipv4_addresses = [["192.168.1.11"]]
+    }
+  }
+
+  override_resource {
+    target = proxmox_virtual_environment_vm.controlplane["cp02"]
+
+    values = {
+      ipv4_addresses = [["192.168.1.12"]]
+    }
+  }
+
+  override_resource {
+    target = proxmox_virtual_environment_vm.controlplane["cp03"]
+
+    values = {
+      ipv4_addresses = [["192.168.1.13"]]
+    }
+  }
+
+  # Worker IP override
+
+  override_resource {
+    target = proxmox_virtual_environment_vm.worker["worker01"]
+
+    values = {
+      ipv4_addresses = [["192.168.1.20"]]
+    }
+  }
+
+  # Assertions
 
   assert {
     condition     = length(var.controlplanes) == 3
@@ -117,13 +134,27 @@ run "valid_configuration" {
     condition     = var.cluster.vip == "192.168.1.10"
     error_message = "Unexpected cluster VIP."
   }
-}
 
-#
-# ==========================================================================
-# Control-plane validation
-# ==========================================================================
-#
+  assert {
+    condition     = local.controlplane_ips["cp01"] == "192.168.1.11"
+    error_message = "Unexpected cp01 management IP."
+  }
+
+  assert {
+    condition     = local.controlplane_ips["cp02"] == "192.168.1.12"
+    error_message = "Unexpected cp02 management IP."
+  }
+
+  assert {
+    condition     = local.controlplane_ips["cp03"] == "192.168.1.13"
+    error_message = "Unexpected cp03 management IP."
+  }
+
+  assert {
+    condition     = local.worker_ips["worker01"] == "192.168.1.20"
+    error_message = "Unexpected worker01 management IP."
+  }
+}
 
 run "reject_insufficient_controlplanes" {
   command = plan
@@ -157,7 +188,6 @@ run "reject_insufficient_controlplanes" {
         vmid      = 100
         node_name = "pve01"
       }
-
       cp02 = {
         vmid      = 101
         node_name = "pve02"
@@ -165,16 +195,8 @@ run "reject_insufficient_controlplanes" {
     }
   }
 
-  expect_failures = [
-    var.controlplanes
-  ]
+  expect_failures = [var.controlplanes]
 }
-
-#
-# ==========================================================================
-# Management CIDR validation
-# ==========================================================================
-#
 
 run "reject_invalid_management_cidr" {
   command = plan
@@ -208,12 +230,10 @@ run "reject_invalid_management_cidr" {
         vmid      = 100
         node_name = "pve01"
       }
-
       cp02 = {
         vmid      = 101
         node_name = "pve02"
       }
-
       cp03 = {
         vmid      = 102
         node_name = "pve03"
@@ -221,16 +241,8 @@ run "reject_invalid_management_cidr" {
     }
   }
 
-  expect_failures = [
-    var.management_cidr
-  ]
+  expect_failures = [var.management_cidr]
 }
-
-#
-# ==========================================================================
-# Cluster VIP validation
-# ==========================================================================
-#
 
 run "reject_invalid_cluster_vip" {
   command = plan
@@ -264,12 +276,10 @@ run "reject_invalid_cluster_vip" {
         vmid      = 100
         node_name = "pve01"
       }
-
       cp02 = {
         vmid      = 101
         node_name = "pve02"
       }
-
       cp03 = {
         vmid      = 102
         node_name = "pve03"
@@ -277,16 +287,8 @@ run "reject_invalid_cluster_vip" {
     }
   }
 
-  expect_failures = [
-    var.cluster
-  ]
+  expect_failures = [var.cluster]
 }
-
-#
-# ==========================================================================
-# VM resource validation
-# ==========================================================================
-#
 
 run "reject_invalid_controlplane_resources" {
   command = plan
@@ -321,12 +323,10 @@ run "reject_invalid_controlplane_resources" {
         node_name = "pve01"
         cores     = 0
       }
-
       cp02 = {
         vmid      = 101
         node_name = "pve02"
       }
-
       cp03 = {
         vmid      = 102
         node_name = "pve03"
@@ -334,16 +334,8 @@ run "reject_invalid_controlplane_resources" {
     }
   }
 
-  expect_failures = [
-    var.controlplanes
-  ]
+  expect_failures = [var.controlplanes]
 }
-
-#
-# ==========================================================================
-# Image checksum validation
-# ==========================================================================
-#
 
 run "reject_invalid_image_checksum" {
   command = plan
@@ -377,12 +369,10 @@ run "reject_invalid_image_checksum" {
         vmid      = 100
         node_name = "pve01"
       }
-
       cp02 = {
         vmid      = 101
         node_name = "pve02"
       }
-
       cp03 = {
         vmid      = 102
         node_name = "pve03"
@@ -390,7 +380,5 @@ run "reject_invalid_image_checksum" {
     }
   }
 
-  expect_failures = [
-    var.talos_image
-  ]
+  expect_failures = [var.talos_image]
 }
