@@ -2,7 +2,7 @@
 
 Reusable OpenTofu modules for provisioning and managing virtual machines on [Proxmox VE](https://www.proxmox.com/en/proxmox-virtual-environment) with the [bpg/proxmox](https://registry.terraform.io/providers/bpg/proxmox/latest) provider, including infrastructure for [Talos Linux](https://www.talos.dev/) Kubernetes clusters managed with the [siderolabs/talos](https://registry.terraform.io/providers/siderolabs/talos/latest) provider.
 
-Use OpenTofu 1.13.9 or newer; the repository pins its CI version in
+Use OpenTofu 1.13.12 or newer; the repository pins its CI version in
 `.opentofu-version`.
 Configuration files use the `.tofu` extension to make the OpenTofu runtime explicit.
 
