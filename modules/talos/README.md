@@ -11,8 +11,8 @@
 
 | Name | Version |
 | ---- | ------- |
-| <a name="provider_proxmox"></a> [proxmox](#provider\_proxmox) | ~> 0.127.0 |
-| <a name="provider_talos"></a> [talos](#provider\_talos) | ~> 0.12.0 |
+| <a name="provider_proxmox"></a> [proxmox](#provider\_proxmox) | 0.127.0 |
+| <a name="provider_talos"></a> [talos](#provider\_talos) | 0.12.0 |
 
 ## Modules
 

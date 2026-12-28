@@ -24,7 +24,7 @@ run "management_ip_selection" {
       name               = "test"
       endpoint           = "https://192.168.1.10:6443"
       vip                = "192.168.1.10"
-      talos_version      = "v1.14.0"
+      talos_version      = "v1.15.0"
       kubernetes_version = "v1.38.0"
     }
 

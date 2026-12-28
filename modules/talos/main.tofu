@@ -193,7 +193,7 @@ resource "proxmox_virtual_environment_vm" "controlplane" {
   efi_disk {
     datastore_id      = var.proxmox.disk_datastore
     type              = "4m"
-    pre_enrolled_keys = true
+    pre_enrolled_keys = false
   }
 
   scsi_hardware = "virtio-scsi-pci"
@@ -301,7 +301,7 @@ resource "proxmox_virtual_environment_vm" "worker" {
   efi_disk {
     datastore_id      = var.proxmox.disk_datastore
     type              = "4m"
-    pre_enrolled_keys = true
+    pre_enrolled_keys = false
   }
 
   scsi_hardware = "virtio-scsi-pci"
