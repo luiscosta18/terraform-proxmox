@@ -66,7 +66,6 @@ locals {
       apiVersion = "v1alpha1"
       kind       = "KubeletConfig"
       extraArgs = {
-        ## deloy also helm-chart kubelet-serving-cert-approver
         "rotate-server-certificates" = "true"
       }
     }),
