@@ -54,7 +54,7 @@ credentials or machine-specific values.
 
 ## [Talos Linux Image Factory](https://factory.talos.dev/)
 
-OpenTofu creates a schematic automatically for Talos v1.14.8,
+OpenTofu creates a schematic automatically for Talos v1.15.0,
 including the official `iscsi-tools`, `util-linux-tools`, and `qemu-guest-agent`
 extensions required by Longhorn and the Proxmox guest agent. It then retrieves
 the Secure Boot ISO and installer URLs from Image Factory; no schematic ID or
@@ -75,7 +75,7 @@ kube-proxy replacement through Talos KubePrism, Talos-compatible cgroup
 handling, legacy host routing for Talos DNS forwarding, and no `SYS_MODULE`
 capability. Gateway API requires the [standard Gateway API
 CRDs](https://docs.cilium.io/en/stable/network/servicemesh/gateway-api/gateway-api/).
-The [Talos default-hardening guide](https://docs.siderolabs.com/talos/v1.14/security/talos-default-hardening-and-cis-compliance)
+The [Talos default-hardening guide](https://docs.siderolabs.com/talos/v1.15/security/talos-default-hardening-and-cis-compliance)
 also describes security controls Talos enables by default.
 
 Metrics Server and kube-state-metrics are intentionally not installed by this
@@ -119,7 +119,7 @@ uses Secure Boot assets and does not disable Proxmox TLS certificate
 verification. Restrict access to Talos API TCP/50000 and Kubernetes API
 TCP/6443 with your Proxmox/network firewalls. OpenTofu state contains Talos
 cluster secrets and sensitive outputs: keep it private, encrypted at rest, and
-access-controlled. Review the [Talos security checklist](https://docs.siderolabs.com/talos/v1.14/security/talos-security-checklist)
+access-controlled. Review the [Talos security checklist](https://docs.siderolabs.com/talos/v1.15/security/talos-security-checklist)
 and [default hardening guide](https://docs.siderolabs.com/talos/v1.14/security/talos-default-hardening-and-cis-compliance)
 for production use.
 

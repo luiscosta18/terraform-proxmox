@@ -7,7 +7,7 @@ locals {
 
   talos_cluster = {
     name               = "homelab"
-    talos_version      = "v1.14.8"
+    talos_version      = "v1.15.0"
     kubernetes_version = "1.38.0"
 
     #
@@ -44,22 +44,24 @@ locals {
   #
 
   talos_image = {
-    iso_url = "https://factory.talos.dev/image/376567988ad370138ad8b2698212367b8edcb69b5fd68c80be1f2ec7d603b4ba/v1.14.8/metal-amd64.iso"
+    iso_url = data.talos_image_factory_urls.this.urls.iso_secureboot
 
-    installer_url = "factory.talos.dev/metal-installer/376567988ad370138ad8b2698212367b8edcb69b5fd68c80be1f2ec7d603b4ba:v1.14.8"
+    installer_url = data.talos_image_factory_urls.this.urls.installer_secureboot
 
-    checksum           = "b56657d1e5852ce4ba26347d2f6a9656cd432189f3fb5a21249ccdaf9b87cad8"
+    checksum           = "da5aedf194344a5fdc2b4217685bbe99c3c86f5d9735816d936a1284e5c83354"
     checksum_algorithm = "sha256"
   }
 
 
 
+
   talos_machine_config_patches = [
-    yamlencode({
-      apiVersion = "v1alpha1"
-      kind       = "KubeFlannelCNIConfig"
-      "$patch"   = "delete"
-    }),
+    ## 1st deploy Cilium. only then Flannel and kube-proxy can be disabled. Otherwise, the cluster will not be able to communicate.
+    #    yamlencode({
+    #      apiVersion = "v1alpha1"
+    #      kind       = "KubeFlannelCNIConfig"
+    #      "$patch"   = "delete"
+    #    }),
     yamlencode({
       apiVersion = "v1alpha1"
       kind       = "KubeletConfig"
@@ -70,11 +72,11 @@ locals {
   ]
 
   talos_controlplane_config_patches = [
-    yamlencode({
-      apiVersion = "v1alpha1"
-      kind       = "KubeProxyConfig"
-      enabled    = false
-    }),
+    #yamlencode({
+    #  apiVersion = "v1alpha1"
+    #  kind       = "KubeProxyConfig"
+    #  enabled    = false
+    #}),
     yamlencode({
       apiVersion = "v1alpha1"
       kind       = "KubeTalosAPIAccessConfig"
@@ -85,6 +87,14 @@ locals {
         "talos-backup",
       ]
     }),
+
+    yamlencode({
+      cluster = {
+        extraManifests = [
+          "https://raw.githubusercontent.com/alex1989hu/kubelet-serving-cert-approver/v0.12.1/deploy/standalone-install.yaml"
+        ]
+      }
+    })
   ]
 
   #
